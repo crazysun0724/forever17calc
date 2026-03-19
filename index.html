@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>永遠の17歳計算機</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome for Icons -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Helvetica Neue', Arial, 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', Meiryo, sans-serif;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center p-4 bg-slate-100 text-slate-800">
+
+    <div class="max-w-md w-full bg-white rounded-2xl shadow-lg overflow-hidden relative z-10 border border-slate-200">
+        <!-- ヘッダー部分 -->
+        <div class="bg-slate-700 p-6 text-center text-white">
+            <h1 class="text-2xl font-bold tracking-wide">
+                <i class="fas fa-hourglass-half mr-2 opacity-80"></i>永遠の17歳計算機
+            </h1>
+            <p class="text-sm opacity-80 mt-1">基準年齢からの経過時間を計算します</p>
+        </div>
+        
+        <!-- メインコンテンツ -->
+        <div class="p-6 md:p-8">
+            
+            <div class="space-y-4 mb-6">
+                <!-- 誕生日入力 -->
+                <div>
+                    <label class="block text-slate-600 font-bold mb-2 text-sm" for="birthdate">
+                        生年月日
+                    </label>
+                    <input type="date" id="birthdate" 
+                        class="w-full px-4 py-3 rounded-lg border border-slate-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none transition-all text-base font-medium text-slate-700 bg-slate-50 cursor-pointer">
+                </div>
+
+                <!-- 基準年齢入力 -->
+                <div>
+                    <label class="block text-slate-600 font-bold mb-2 text-sm" for="baseAge">
+                        基準年齢 (歳) <span class="text-xs text-slate-400 font-normal ml-1">※0で生後日数を計算</span>
+                    </label>
+                    <input type="number" id="baseAge" value="17" min="0" max="200"
+                        class="w-full px-4 py-3 rounded-lg border border-slate-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none transition-all text-base font-medium text-slate-700 bg-slate-50">
+                </div>
+            </div>
+            
+            <!-- 結果表示エリア -->
+            <div id="resultArea" class="hidden space-y-4 pt-2 border-t border-slate-100">
+                
+                <!-- 月と日 -->
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 text-center">
+                    <p class="text-xs text-slate-500 font-bold mb-1">月と日で表すと</p>
+                    <p id="resultMonthsDays" class="text-xl md:text-2xl font-bold text-slate-800"></p>
+                </div>
+
+                <!-- 日数のみ -->
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 text-center">
+                    <p class="text-xs text-slate-500 font-bold mb-1">シンプルに日数で表すと</p>
+                    <p id="resultDays" class="text-xl md:text-2xl font-bold text-slate-800"></p>
+                </div>
+
+                <!-- 週と日 -->
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-center">
+                    <p class="text-xs text-slate-500 font-bold mb-1">週と日で表すと</p>
+                    <p id="resultWeeks" class="text-lg font-bold text-slate-700"></p>
+                </div>
+            </div>
+
+            <!-- カウントダウンエリア（基準年齢未満の場合） -->
+            <div id="countdownArea" class="hidden bg-indigo-50 border border-indigo-200 px-4 py-5 rounded-xl text-center shadow-inner mt-2">
+                <i class="fas fa-seedling mb-3 text-3xl text-indigo-400"></i>
+                <p class="font-bold text-lg text-indigo-800 mb-3"><span id="targetAgeDisplay">17</span>歳まであと…</p>
+                <div class="space-y-2">
+                    <div class="bg-white rounded-lg p-3 shadow-sm border border-indigo-100">
+                        <p id="countdownMonthsDays" class="text-xl font-bold text-indigo-600"></p>
+                    </div>
+                    <div class="bg-white rounded-lg p-3 shadow-sm border border-indigo-100">
+                        <p class="text-xs text-indigo-400 font-bold mb-1">日数のみで表すと</p>
+                        <p id="countdownDays" class="text-lg font-bold text-indigo-600"></p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- コピーボタン (共通) -->
+            <button id="copyBtn" class="mt-6 w-full bg-slate-700 hover:bg-slate-800 text-white font-bold py-3 px-4 rounded-lg transition-colors flex items-center justify-center gap-2 shadow-sm">
+                <i class="far fa-copy"></i> 結果をコピー
+            </button>
+        </div>
+    </div>
+
+    <!-- Gemini ウォーターマーク -->
+    <div class="mt-6 text-slate-400 text-sm font-medium flex items-center justify-center gap-2 opacity-70 hover:opacity-100 transition-opacity select-none">
+        <svg class="w-4 h-4 text-blue-500" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M12 24C12 17.3726 6.62742 12 0 12C6.62742 12 12 6.62742 12 0C12 6.62742 17.3726 12 24 12C17.3726 12 12 17.3726 12 24Z" fill="currentColor"/>
+        </svg>
+        <span>Generated by Gemini 3.1 Pro</span>
+    </div>
+
+    <!-- コピー完了トースト通知 -->
+    <div id="toast" class="fixed bottom-10 left-1/2 transform -translate-x-1/2 bg-slate-800 text-white font-bold px-6 py-3 rounded-full opacity-0 pointer-events-none transition-opacity duration-300 shadow-xl z-50 flex items-center gap-2">
+        <i class="fas fa-check text-green-400"></i> コピーしました
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const birthdateInput = document.getElementById('birthdate');
+            const baseAgeInput = document.getElementById('baseAge');
+            const resultArea = document.getElementById('resultArea');
+            const countdownArea = document.getElementById('countdownArea');
+
+            let isCountdownMode = false;
+
+            // 基準年齢フォーカス時に全選択
+            baseAgeInput.addEventListener('focus', function() {
+                this.select();
+            });
+
+            // デフォルト日時の設定とデータの復元
+            const initDefaultDate = () => {
+                const savedBirthdate = localStorage.getItem('savedBirthdate');
+                const savedBaseAge = localStorage.getItem('savedBaseAge');
+
+                // 保存された基準年齢があればセット
+                if (savedBaseAge) {
+                    baseAgeInput.value = savedBaseAge;
+                }
+
+                // 保存された誕生日があればセット、なければデフォルト（今日がその年齢になる日）を計算
+                if (savedBirthdate) {
+                    birthdateInput.value = savedBirthdate;
+                } else {
+                    const today = new Date();
+                    today.setHours(0, 0, 0, 0);
+                    
+                    const defaultAge = parseInt(baseAgeInput.value) || 0;
+                    const defaultBirthdate = new Date(today.getFullYear() - defaultAge, today.getMonth(), today.getDate());
+                    
+                    const formatDate = (date) => {
+                        const y = date.getFullYear();
+                        const m = String(date.getMonth() + 1).padStart(2, '0');
+                        const d = String(date.getDate()).padStart(2, '0');
+                        return `${y}-${m}-${d}`;
+                    };
+
+                    birthdateInput.value = formatDate(defaultBirthdate);
+                }
+            };
+
+            initDefaultDate();
+
+            // 入力値をローカルストレージに保存する処理
+            const saveInputs = () => {
+                localStorage.setItem('savedBirthdate', birthdateInput.value);
+                localStorage.setItem('savedBaseAge', baseAgeInput.value);
+            };
+
+            // 計算処理
+            const calculateAge = () => {
+                const inputDateStr = birthdateInput.value;
+                const baseAge = parseInt(baseAgeInput.value);
+                
+                if (!inputDateStr || isNaN(baseAge)) return;
+
+                const birthDate = new Date(inputDateStr);
+                birthDate.setHours(0, 0, 0, 0);
+
+                const currentToday = new Date();
+                currentToday.setHours(0, 0, 0, 0);
+
+                // 基準年齢の誕生日を算出
+                const targetBirthday = new Date(birthDate.getFullYear() + baseAge, birthDate.getMonth(), birthDate.getDate());
+
+                // まだ基準年齢になっていない場合の処理 (カウントダウン)
+                if (currentToday < targetBirthday) {
+                    isCountdownMode = true;
+                    resultArea.classList.add('hidden');
+                    countdownArea.classList.remove('hidden');
+                    
+                    document.getElementById('targetAgeDisplay').textContent = baseAge;
+
+                    const diffTime = targetBirthday.getTime() - currentToday.getTime();
+                    const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
+
+                    let years = targetBirthday.getFullYear() - currentToday.getFullYear();
+                    let months = targetBirthday.getMonth() - currentToday.getMonth();
+                    let days = targetBirthday.getDate() - currentToday.getDate();
+
+                    if (days < 0) {
+                        months--;
+                        const prevMonthLastDay = new Date(targetBirthday.getFullYear(), targetBirthday.getMonth(), 0).getDate();
+                        days += prevMonthLastDay;
+                    }
+                    if (months < 0) {
+                        years--;
+                        months += 12;
+                    }
+
+                    let countdownText = "";
+                    if (years > 0) countdownText += `${years}年 `;
+                    if (months > 0) countdownText += `${months}ヶ月 `;
+                    countdownText += `${days}日`;
+
+                    document.getElementById('countdownMonthsDays').textContent = countdownText;
+                    document.getElementById('countdownDays').textContent = `${diffDays.toLocaleString()} 日`;
+                    
+                    return;
+                }
+
+                // 基準年齢以上の場合、結果を表示
+                isCountdownMode = false;
+                countdownArea.classList.add('hidden');
+                resultArea.classList.remove('hidden');
+
+                // 日数のみの計算
+                const diffTime = currentToday.getTime() - targetBirthday.getTime();
+                const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
+
+                // ヶ月と日数の計算
+                let months = (currentToday.getFullYear() - targetBirthday.getFullYear()) * 12 + (currentToday.getMonth() - targetBirthday.getMonth());
+                let days = currentToday.getDate() - targetBirthday.getDate();
+
+                if (days < 0) {
+                    months--;
+                    const prevMonthLastDay = new Date(currentToday.getFullYear(), currentToday.getMonth(), 0).getDate();
+                    days += prevMonthLastDay;
+                }
+
+                // 週と日数の計算
+                const weeks = Math.floor(diffDays / 7);
+                const remainingDays = diffDays % 7;
+
+                const agePrefix = `${baseAge}歳と `;
+
+                document.getElementById('resultDays').textContent = `${agePrefix}${diffDays.toLocaleString()} 日`;
+                document.getElementById('resultMonthsDays').textContent = `${agePrefix}${months}ヶ月 ${days}日`;
+                document.getElementById('resultWeeks').textContent = `${agePrefix}${weeks.toLocaleString()}週 ${remainingDays}日`;
+            };
+
+            // イベントリスナー (変更時に保存処理も実行)
+            birthdateInput.addEventListener('change', () => {
+                saveInputs();
+                calculateAge();
+            });
+            baseAgeInput.addEventListener('input', () => {
+                saveInputs();
+                calculateAge();
+            });
+            
+            // 初期表示時に計算を実行
+            calculateAge();
+
+            // 結果のコピー機能
+            document.getElementById('copyBtn').addEventListener('click', () => {
+                const baseAge = baseAgeInput.value;
+                let shareText = '';
+
+                if (isCountdownMode) {
+                    const textMonths = document.getElementById('countdownMonthsDays').textContent;
+                    const textDays = document.getElementById('countdownDays').textContent;
+                    shareText = `私は${baseAge}歳まであと【 ${textMonths} 】です！\n（あと${textDays}）\n#永遠の17歳計算機`;
+                } else {
+                    const textMonths = document.getElementById('resultMonthsDays').textContent;
+                    const textDays = document.getElementById('resultDays').textContent;
+                    shareText = `私は【 ${textMonths} 】です！\n（${textDays}）\n#永遠の17歳計算機`;
+                }
+                
+                const textarea = document.createElement('textarea');
+                textarea.value = shareText;
+                textarea.style.position = 'fixed';
+                textarea.style.opacity = '0';
+                document.body.appendChild(textarea);
+                textarea.select();
+                try {
+                    document.execCommand('copy');
+                    showToast();
+                } catch (err) {
+                    console.error('コピーに失敗しました', err);
+                }
+                document.body.removeChild(textarea);
+            });
+
+            // トースト通知表示
+            const showToast = () => {
+                const toast = document.getElementById('toast');
+                toast.classList.remove('opacity-0');
+                setTimeout(() => {
+                    toast.classList.add('opacity-0');
+                }, 2500);
+            };
+        });
+    </script>
+</body>
+</html>
