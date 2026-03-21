@@ -9,6 +9,9 @@
     <!-- FontAwesome for Icons -->
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
     
+    <!-- 🌟 自作の日付ピッカー (FlatDatePicker) を読み込む -->
+    <script src="https://crazysun0724.github.io/libraries/flat-date-picker.js"></script>
+    
     <style>
         body {
             font-family: 'Helvetica Neue', Arial, 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', Meiryo, sans-serif;
@@ -30,13 +33,14 @@
         <div class="p-6 md:p-8">
             
             <div class="space-y-4 mb-6">
-                <!-- 誕生日入力 -->
+                <!-- 誕生日入力 (FlatDatePickerを適用) -->
                 <div>
                     <label class="block text-slate-600 font-bold mb-2 text-sm" for="birthdate">
                         生年月日
                     </label>
-                    <input type="date" id="birthdate" 
-                        class="w-full px-4 py-3 rounded-lg border border-slate-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none transition-all text-base font-medium text-slate-700 bg-slate-50 cursor-pointer">
+                    <!-- type="text" にし、class="flat-date-picker" を追加。履歴が出ないよう autocomplete="off" を指定 -->
+                    <input type="text" id="birthdate" autocomplete="off"
+                        class="flat-date-picker w-full px-4 py-3 rounded-lg border border-slate-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none transition-all text-base font-medium text-slate-700 bg-slate-50 cursor-pointer">
                 </div>
 
                 <!-- 基準年齢入力 -->
@@ -120,38 +124,62 @@
                 this.select();
             });
 
-            // デフォルト日時の設定とデータの復元
-            const initDefaultDate = () => {
-                const savedBirthdate = localStorage.getItem('savedBirthdate');
-                const savedBaseAge = localStorage.getItem('savedBaseAge');
+            // --- FlatDatePicker の初期化と値の同期を制御 ---
+            // ピッカーのスクリプトによる自動初期化が終わるのを待つために setTimeout を使用
+            setTimeout(() => {
+                
+                // ピッカーが input の value を直接書き換えた際に、それを検知して計算を走らせるハック
+                const valueDescriptor = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+                Object.defineProperty(birthdateInput, 'value', {
+                    get: function() {
+                        return valueDescriptor.get.call(this);
+                    },
+                    set: function(val) {
+                        valueDescriptor.set.call(this, val);
+                        saveInputs();
+                        calculateAge();
+                    }
+                });
 
-                // 保存された基準年齢があればセット
-                if (savedBaseAge) {
-                    baseAgeInput.value = savedBaseAge;
-                }
+                // デフォルト日時の設定とデータの復元
+                const initDefaultDate = () => {
+                    const savedBirthdate = localStorage.getItem('savedBirthdate');
+                    const savedBaseAge = localStorage.getItem('savedBaseAge');
 
-                // 保存された誕生日があればセット、なければデフォルト（今日がその年齢になる日）を計算
-                if (savedBirthdate) {
-                    birthdateInput.value = savedBirthdate;
-                } else {
-                    const today = new Date();
-                    today.setHours(0, 0, 0, 0);
+                    // 保存された基準年齢があればセット
+                    if (savedBaseAge) {
+                        baseAgeInput.value = savedBaseAge;
+                    }
+
+                    let targetDateStr = '';
+
+                    if (savedBirthdate) {
+                        // 以前の形式(YYYY-MM-DD)が保存されていた場合に備えて置換 (ピッカーは YYYY/MM/DD)
+                        targetDateStr = savedBirthdate.replace(/-/g, '/');
+                    } else {
+                        // 保存されていない場合は、指定年齢になる日（デフォルト17年前）をセット
+                        const today = new Date();
+                        today.setHours(0, 0, 0, 0);
+                        
+                        const defaultAge = parseInt(baseAgeInput.value) || 0;
+                        const defaultBirthdate = new Date(today.getFullYear() - defaultAge, today.getMonth(), today.getDate());
+                        
+                        const y = defaultBirthdate.getFullYear();
+                        const m = String(defaultBirthdate.getMonth() + 1).padStart(2, '0');
+                        const d = String(defaultBirthdate.getDate()).padStart(2, '0');
+                        targetDateStr = `${y}/${m}/${d}`;
+                    }
+
+                    // 値をセット (先ほど定義したセッターが発動し calculateAge も呼ばれる)
+                    birthdateInput.value = targetDateStr;
                     
-                    const defaultAge = parseInt(baseAgeInput.value) || 0;
-                    const defaultBirthdate = new Date(today.getFullYear() - defaultAge, today.getMonth(), today.getDate());
-                    
-                    const formatDate = (date) => {
-                        const y = date.getFullYear();
-                        const m = String(date.getMonth() + 1).padStart(2, '0');
-                        const d = String(date.getDate()).padStart(2, '0');
-                        return `${y}-${m}-${d}`;
-                    };
+                    // ピッカー側の内部カレンダー(state)にこの日付を認識させるため、手入力イベントを偽装して発火
+                    birthdateInput.dispatchEvent(new Event('input', { bubbles: true }));
+                };
 
-                    birthdateInput.value = formatDate(defaultBirthdate);
-                }
-            };
+                initDefaultDate();
 
-            initDefaultDate();
+            }, 50);
 
             // 入力値をローカルストレージに保存する処理
             const saveInputs = () => {
@@ -164,9 +192,15 @@
                 const inputDateStr = birthdateInput.value;
                 const baseAge = parseInt(baseAgeInput.value);
                 
-                if (!inputDateStr || isNaN(baseAge)) return;
+                // ピッカー入力中など値が不完全な場合は無視
+                if (!inputDateStr || isNaN(baseAge) || inputDateStr.length < 8) return;
 
+                // スラッシュ区切りの YYYY/MM/DD でも Date オブジェクトで正しく解析される
                 const birthDate = new Date(inputDateStr);
+                
+                // 解析失敗(Invalid Date)の場合は弾く
+                if (isNaN(birthDate.getTime())) return;
+
                 birthDate.setHours(0, 0, 0, 0);
 
                 const currentToday = new Date();
@@ -241,8 +275,12 @@
                 document.getElementById('resultWeeks').textContent = `${agePrefix}${weeks.toLocaleString()}週 ${remainingDays}日`;
             };
 
-            // イベントリスナー (変更時に保存処理も実行)
+            // キーボードによる直接入力のイベントリスナー
             birthdateInput.addEventListener('change', () => {
+                saveInputs();
+                calculateAge();
+            });
+            birthdateInput.addEventListener('input', () => {
                 saveInputs();
                 calculateAge();
             });
@@ -250,9 +288,6 @@
                 saveInputs();
                 calculateAge();
             });
-            
-            // 初期表示時に計算を実行
-            calculateAge();
 
             // 結果のコピー機能
             document.getElementById('copyBtn').addEventListener('click', () => {
